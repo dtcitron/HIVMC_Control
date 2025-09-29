@@ -1,0 +1,1028 @@
+---
+title: "HIV_Control_Baseline"
+output: html_document
+date: "2025-06-22"
+---
+
+The purpose of this notebook will be to provide preliminary reports for the 
+HIVMC Control work. I will start with Kenya, without calculating DALYs.
+
+# Load Libraries
+```{r}
+library(tidyverse)
+library(data.table)
+library(magrittr)
+library(devtools)
+ 
+devtools::install_github("BershteynLab/EMODAnalyzeR", force = TRUE)
+```
+
+# Load data
+
+## Kenya 
+
+### Status Quo
+```{r}
+experiment.path <- "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_baseline_20250606_PrEP-hivcontrol_statusquo___2025_06_22_12_28_28_663461"
+
+sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+    experiment_path = experiment.path,
+    scenario_name = "ken.prelim",
+    summarize_columns = c("Population","Infected", "On_ART",
+                          "Died", "Died_from_HIV",
+                          "Newly.Infected","Diagnosed",
+                          "Initiate_Background_PrEP", "New_PrEP_Initiated", "PrEP_followup", "Program_VMMC", "GaveBirth"
+                          ),
+    stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP"),
+    min_age_inclusive = 0,
+    max_age_inclusive = 99
+  )
+
+# Aggregate up total prep initiations
+sim.results <- sim.results %>% 
+  mutate(PrEP_initations = Initiate_Background_PrEP + New_PrEP_Initiated + PrEP_followup)
+
+CENSUS_YEAR = 2020.5
+KEN_CENSUS_POP = 6953951
+
+sim.results.pop.scaling <- sim.results %>%
+    filter(Year == CENSUS_YEAR) %>%
+    group_by(sim.ix, scenario_name) %>%
+    summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
+    mutate(pop_scaling_factor = KEN_CENSUS_POP/total.pop)
+
+sim.results <- sim.results %>%
+  inner_join(
+    sim.results.pop.scaling,
+    by = c("sim.ix", "scenario_name")
+  )
+```
+
+### Baseline
+```{r}
+experiment.path <- "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_baseline_noprevention-hivcontrol_baseline___2025_06_19_15_10_54_620935"
+
+sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+    experiment_path = experiment.path,
+    scenario_name = "ken.baseline",
+    summarize_columns = c("Population","Infected", "On_ART",
+                          "Died", "Died_from_HIV",
+                          "Newly.Infected","Diagnosed",
+                          "Initiate_Background_PrEP", "New_PrEP_Initiated", "PrEP_followup", "Program_VMMC", "GaveBirth"
+                          ),
+    stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP"),
+    min_age_inclusive = 0,
+    max_age_inclusive = 99
+  )
+
+# Aggregate up total prep initiations
+sim.results <- sim.results %>% 
+  mutate(PrEP_initations = Initiate_Background_PrEP + New_PrEP_Initiated + PrEP_followup)
+
+CENSUS_YEAR = 2020.5
+KEN_CENSUS_POP = 6953951
+
+sim.results.pop.scaling <- sim.results %>%
+    filter(Year == CENSUS_YEAR) %>%
+    group_by(sim.ix, scenario_name) %>%
+    summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
+    mutate(pop_scaling_factor = KEN_CENSUS_POP/total.pop)
+
+sim.results <- sim.results %>%
+  inner_join(
+    sim.results.pop.scaling,
+    by = c("sim.ix", "scenario_name")
+  )
+```
+
+## Malawi
+
+### Status Quo
+```{r}
+experiment.path <- "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_PrEP-hivcontrol_statusquo___2025_06_23_17_39_13_556720"
+
+sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+    experiment_path = experiment.path,
+    scenario_name = "mwi.statusquo",
+    summarize_columns = c("Population","Infected", "On_ART",
+                          "Died", "Died_from_HIV",
+                          "Newly.Infected","Diagnosed",
+                          "Initiate_Background_PrEP","Program_VMMC","GaveBirth"
+                          ),
+    stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP"),
+    min_age_inclusive = 0,
+    max_age_inclusive = 99
+  )
+
+sim.results <- sim.results %>% 
+  mutate(PrEP_initations = Initiate_Background_PrEP)
+
+CENSUS_YEAR = 2018.5
+MALAWI_CENSUS_POP = 17563749
+
+sim.results.pop.scaling <- sim.results %>%
+    filter(Year == CENSUS_YEAR) %>%
+    group_by(sim.ix, scenario_name) %>%
+    summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
+    mutate(pop_scaling_factor = MALAWI_CENSUS_POP/total.pop)
+
+sim.results <- sim.results %>%
+  inner_join(
+    sim.results.pop.scaling,
+    by = c("sim.ix", "scenario_name")
+  )
+```
+
+
+### Baseline
+```{r}
+experiment.path <- "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_baseline_noprevention-hivcontrol_baseline___2025_06_23_17_37_10_093364"
+
+sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+    experiment_path = experiment.path,
+    scenario_name = "mwi.baseline",
+    summarize_columns = c("Population","Infected", "On_ART",
+                          "Died", "Died_from_HIV",
+                          "Newly.Infected","Diagnosed",
+                          "Initiate_Background_PrEP","Program_VMMC","GaveBirth"
+                          ),
+    stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP"),
+    min_age_inclusive = 0,
+    max_age_inclusive = 99
+  )
+
+sim.results <- sim.results %>% 
+  mutate(PrEP_initations = Initiate_Background_PrEP)
+
+CENSUS_YEAR = 2018.5
+MALAWI_CENSUS_POP = 17563749
+
+sim.results.pop.scaling <- sim.results %>%
+    filter(Year == CENSUS_YEAR) %>%
+    group_by(sim.ix, scenario_name) %>%
+    summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
+    mutate(pop_scaling_factor = MALAWI_CENSUS_POP/total.pop)
+
+sim.results <- sim.results %>%
+  inner_join(
+    sim.results.pop.scaling,
+    by = c("sim.ix", "scenario_name")
+  )
+```
+
+# Data pipeline 
+
+## Stock Variables
+```{r}
+#Total_00_14_M	Stock	Number of people in the total population, males ages 0-14	
+dat.Total_00_14_M <- sim.results %>% filter(Age<15, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Total_00_14_M = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Total_00_14_M = mean(Total_00_14_M), .groups = 'drop_last') %>% ungroup()
+
+# Total_15_24_M	Stock	Number of people in the total population, males ages 15-24	
+dat.Total_15_24_M <- sim.results %>% filter(Age>=15, Age <25, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Total_15_24_M = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Total_15_24_M = mean(Total_15_24_M), .groups = 'drop_last') %>% ungroup()
+
+# Total_25_49_M	Stock	Number of people in the total population, males ages 25-49	
+dat.Total_25_49_M <- sim.results %>% filter(Age>=25, Age <50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Total_25_49_M = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Total_25_49_M = mean(Total_25_49_M), .groups = 'drop_last') %>% ungroup()
+
+# Total_50_UP_M	Stock	Number of people in the total population, males ages 50 and above	
+dat.Total_50_UP_M <- sim.results %>% filter(Age>=50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Total_50_UP_M = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Total_50_UP_M = mean(Total_50_UP_M), .groups = 'drop_last') %>% ungroup()
+
+# Total_00_14_F	Stock	Number of people in the total population, females ages 0-14	
+dat.Total_00_14_F <- sim.results %>% filter(Age<15, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Total_00_14_F = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Total_00_14_F = mean(Total_00_14_F), .groups = 'drop_last') %>% ungroup()
+
+# Total_15_24_F	Stock	Number of people in the total population, females ages 15-24	
+dat.Total_15_24_F <- sim.results %>% filter(Age>=15, Age <25, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Total_15_24_F = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Total_15_24_F = mean(Total_15_24_F), .groups = 'drop_last') %>% ungroup()
+
+# Total_25_49_F	Stock	Number of people in the total population, females ages 25-49	
+dat.Total_25_49_F <- sim.results %>% filter(Age>=25, Age <50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Total_25_49_F = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Total_25_49_F = mean(Total_25_49_F), .groups = 'drop_last') %>% ungroup()
+
+# Total_50_UP_F	Stock	Number of people in the total population, females ages 50 and above	
+dat.Total_50_UP_F <- sim.results %>% filter(Age>=50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Total_50_UP_F = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Total_50_UP_F = mean(Total_50_UP_F), .groups = 'drop_last') %>% ungroup()
+
+# Total_FSW	Stock	Number of female sex workers
+dat.Total_FSW <- sim.results %>% filter(Gender == 1, IP_Key.Risk == "HIGH") %>%
+  mutate(Year = floor(Year - .5)) %>%
+  filter(Year <= 2074, Year >= 1985) %>%
+  group_by(sim.ix, scenario_name, Year) %>%
+  summarize(Total_FSW = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>%
+  group_by(scenario_name, Year) %>%
+  summarize(Total_FSW = mean(Total_FSW), .groups = 'drop_last') %>% ungroup()
+
+# PLHIV_00_14_M	Stock	Number of people with HIV, males ages 0-14	
+dat.PLHIV_00_14_M <- sim.results %>% filter(Age<15, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PLHIV_00_14_M = sum(Infected * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PLHIV_00_14_M = mean(PLHIV_00_14_M), .groups = 'drop_last') %>% ungroup()
+
+# PLHIV_15_24_M	Stock	Number of people with HIV, males ages 15-24	
+dat.PLHIV_15_24_M <- sim.results %>% filter(Age>=15, Age <25, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PLHIV_15_24_M = sum(Infected * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PLHIV_15_24_M = mean(PLHIV_15_24_M), .groups = 'drop_last') %>% ungroup()
+
+# PLHIV_25_49_M	Stock	Number of people with HIV, males ages 25-49	
+dat.PLHIV_25_49_M <- sim.results %>% filter(Age>=25, Age <50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PLHIV_25_49_M = sum(Infected * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PLHIV_25_49_M = mean(PLHIV_25_49_M), .groups = 'drop_last') %>% ungroup()
+
+# PLHIV_50_UP_M	Stock	Number of people with HIV, males ages 50 and above	
+dat.PLHIV_50_UP_M <- sim.results %>% filter(Age>=50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PLHIV_50_UP_M = sum(Infected * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PLHIV_50_UP_M = mean(PLHIV_50_UP_M), .groups = 'drop_last') %>% ungroup()
+
+# PLHIV_00_14_F	Stock	Number of people with HIV, females ages 0-14	
+dat.PLHIV_00_14_F <- sim.results %>% filter(Age<15, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PLHIV_00_14_F = sum(Infected * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PLHIV_00_14_F = mean(PLHIV_00_14_F), .groups = 'drop_last') %>% ungroup()
+
+# PLHIV_15_24_F	Stock	Number of people with HIV, females ages 15-24	
+dat.PLHIV_15_24_F <- sim.results %>% filter(Age>=15, Age <25, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PLHIV_15_24_F = sum(Infected * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PLHIV_15_24_F = mean(PLHIV_15_24_F), .groups = 'drop_last') %>% ungroup()
+
+# PLHIV_25_49_F	Stock	Number of people with HIV, females ages 25-49	
+dat.PLHIV_25_49_F <- sim.results %>% filter(Age>=25, Age <50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PLHIV_25_49_F = sum(Infected * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PLHIV_25_49_F = mean(PLHIV_25_49_F), .groups = 'drop_last') %>% ungroup()
+
+# PLHIV_50_UP_F	Stock	Number of people with HIV, females ages 50 and above	
+dat.PLHIV_50_UP_F <- sim.results %>% filter(Age>=50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PLHIV_50_UP_F = sum(Infected * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PLHIV_50_UP_F = mean(PLHIV_50_UP_F), .groups = 'drop_last') %>% ungroup()
+
+# PLHIV_FSW	Stock	Number of female sex workers with HIV	
+dat.PLHIV_FSW <- sim.results %>% filter(Gender == 1, IP_Key.Risk == "HIGH") %>%
+  mutate(Year = floor(Year - .5)) %>%
+  filter(Year <= 2074, Year >= 1985) %>%
+  group_by(sim.ix, scenario_name, Year) %>%
+  summarize(PLHIV_FSW = sum(Infected * pop_scaling_factor)/2, .groups = 'drop_last') %>%
+  group_by(scenario_name, Year) %>%
+  summarize(PLHIV_FSW = mean(PLHIV_FSW), .groups = 'drop_last') %>% ungroup()
+
+
+# Diagnosed_00_14_M	Stock	Number of people with HIV who have been diagnosed, males ages 0-14	
+dat.Diagnosed_00_14_M <- sim.results %>% filter(Age<15, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Diagnosed_00_14_M = sum(Diagnosed * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Diagnosed_00_14_M = mean(Diagnosed_00_14_M), .groups = 'drop_last') %>% ungroup()
+
+# Diagnosed_15_24_M	Stock	Number of people with HIV who have been diagnosed, males ages 15-24	
+dat.Diagnosed_15_24_M <- sim.results %>% filter(Age>=15, Age <25, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Diagnosed_15_24_M = sum(Diagnosed * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Diagnosed_15_24_M = mean(Diagnosed_15_24_M), .groups = 'drop_last') %>% ungroup()
+
+# Diagnosed_25_49_M	Stock	Number of people with HIV who have been diagnosed, males ages 25-49	
+dat.Diagnosed_25_49_M <- sim.results %>% filter(Age>=25, Age <50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Diagnosed_25_49_M = sum(Diagnosed * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Diagnosed_25_49_M = mean(Diagnosed_25_49_M), .groups = 'drop_last') %>% ungroup()
+
+# Diagnosed_50_UP_M	Stock	Number of people with HIV who have been diagnosed, males ages 50 and above	
+dat.Diagnosed_50_UP_M <- sim.results %>% filter(Age>=50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Diagnosed_50_UP_M = sum(Diagnosed * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Diagnosed_50_UP_M = mean(Diagnosed_50_UP_M), .groups = 'drop_last') %>% ungroup()
+
+# Diagnosed_00_14_F	Stock	Number of people with HIV who have been diagnosed, females ages 0-14	
+dat.Diagnosed_00_14_F <- sim.results %>% filter(Age<15, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Diagnosed_00_14_F = sum(Diagnosed * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Diagnosed_00_14_F = mean(Diagnosed_00_14_F), .groups = 'drop_last') %>% ungroup()
+
+# Diagnosed_15_24_F	Stock	Number of people with HIV who have been diagnosed, females ages 15-24	
+dat.Diagnosed_15_24_F <- sim.results %>% filter(Age>=15, Age <25, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Diagnosed_15_24_F = sum(Diagnosed * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Diagnosed_15_24_F = mean(Diagnosed_15_24_F), .groups = 'drop_last') %>% ungroup()
+
+# Diagnosed_25_49_F	Stock	Number of people with HIV who have been diagnosed, females ages 25-49	
+dat.Diagnosed_25_49_F <- sim.results %>% filter(Age>=25, Age <50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Diagnosed_25_49_F = sum(Diagnosed * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Diagnosed_25_49_F = mean(Diagnosed_25_49_F), .groups = 'drop_last') %>% ungroup()
+
+# Diagnosed_50_UP_F	Stock	Number of people with HIV who have been diagnosed, females ages 50 and above	
+dat.Diagnosed_50_UP_F <- sim.results %>% filter(Age>=50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(Diagnosed_50_UP_F = sum(Diagnosed * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(Diagnosed_50_UP_F = mean(Diagnosed_50_UP_F), .groups = 'drop_last') %>% ungroup()
+
+# Diagnosed_FSW	Stock	Number of female sex workers with HIV	who have been diagnosed
+dat.Diagnosed_FSW <- sim.results %>% filter(Gender == 1, IP_Key.Risk == "HIGH") %>%
+  mutate(Year = floor(Year - .5)) %>%
+  filter(Year <= 2074, Year >= 1985) %>%
+  group_by(sim.ix, scenario_name, Year) %>%
+  summarize(Diagnosed_FSW = sum(Diagnosed * pop_scaling_factor)/2, .groups = 'drop_last') %>%
+  group_by(scenario_name, Year) %>%
+  summarize(Diagnosed_FSW = mean(Diagnosed_FSW), .groups = 'drop_last') %>% ungroup()
+
+# ART_00_14_M	Stock	Number of people on ART, males ages 0-14	
+dat.ART_00_14_M <- sim.results %>% filter(Age<15, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(ART_00_14_M = sum(On_ART * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(ART_00_14_M = mean(ART_00_14_M), .groups = 'drop_last') %>% ungroup()
+
+# ART_15_24_M	Stock	Number of people on ART, males ages 15-24	
+dat.ART_15_24_M <- sim.results %>% filter(Age>=15, Age <25, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(ART_15_24_M = sum(On_ART * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(ART_15_24_M = mean(ART_15_24_M), .groups = 'drop_last') %>% ungroup()
+
+# ART_25_49_M	Stock	Number of people on ART, males ages 25-49	
+dat.ART_25_49_M <- sim.results %>% filter(Age>=25, Age <50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(ART_25_49_M = sum(On_ART * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(ART_25_49_M = mean(ART_25_49_M), .groups = 'drop_last') %>% ungroup()
+
+# ART_50_UP_M	Stock	Number of people on ART, males ages 50 and above	
+dat.ART_50_UP_M <- sim.results %>% filter(Age>=50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(ART_50_UP_M = sum(On_ART * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(ART_50_UP_M = mean(ART_50_UP_M), .groups = 'drop_last') %>% ungroup()
+
+# ART_00_14_F	Stock	Number of people on ART, females ages 0-14	
+dat.ART_00_14_F <- sim.results %>% filter(Age<15, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(ART_00_14_F = sum(On_ART * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(ART_00_14_F = mean(ART_00_14_F), .groups = 'drop_last') %>% ungroup()
+
+# ART_15_24_F	Stock	Number of people on ART, females ages 15-24	
+dat.ART_15_24_F <- sim.results %>% filter(Age>=15, Age <25, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(ART_15_24_F = sum(On_ART * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(ART_15_24_F = mean(ART_15_24_F), .groups = 'drop_last') %>% ungroup()
+
+# ART_25_49_F	Stock	Number of people on ART, females ages 25-49	
+dat.ART_25_49_F <- sim.results %>% filter(Age>=25, Age <50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(ART_25_49_F = sum(On_ART * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(ART_25_49_F = mean(ART_25_49_F), .groups = 'drop_last') %>% ungroup()
+
+# ART_50_UP_F	Stock	Number of people on ART, females ages 50 and above	
+dat.ART_50_UP_F <- sim.results %>% filter(Age>=50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(ART_50_UP_F = sum(On_ART * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(ART_50_UP_F = mean(ART_50_UP_F), .groups = 'drop_last') %>% ungroup()
+
+# ART_FSW	Stock	Number of people on ART, female sex workers		
+dat.ART_FSW <- sim.results %>% filter(Gender == 1, IP_Key.Risk == "HIGH") %>%
+  mutate(Year = floor(Year - .5)) %>%
+  filter(Year <= 2074, Year >= 1985) %>%
+  group_by(sim.ix, scenario_name, Year) %>%
+  summarize(ART_FSW = sum(On_ART * pop_scaling_factor)/2, .groups = 'drop_last') %>%
+  group_by(scenario_name, Year) %>%
+  summarize(ART_FSW = mean(ART_FSW), .groups = 'drop_last') %>% ungroup()
+
+# VLS_00_14_M	Stock Number of people with HIV on ART who are virally suppressed, males ages 0-14	
+dat.VLS_00_14_M <- sim.results %>% filter(Age<15, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(VLS_00_14_M = sum(On_ART * pop_scaling_factor * 0.92)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(VLS_00_14_M = mean(VLS_00_14_M), .groups = 'drop_last') %>% ungroup()
+
+# VLS_15_24_M	Stock Number of people with HIV on ART who are virally suppressed, males ages 15-24	
+dat.VLS_15_24_M <- sim.results %>% filter(Age>=15, Age <25, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(VLS_15_24_M = sum(On_ART * pop_scaling_factor * 0.92)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(VLS_15_24_M = mean(VLS_15_24_M), .groups = 'drop_last') %>% ungroup()
+
+# VLS_25_49_M	Stock Number of people with HIV on ART who are virally suppressed, males ages 25-49	
+dat.VLS_25_49_M <- sim.results %>% filter(Age>=25, Age <50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(VLS_25_49_M = sum(On_ART * pop_scaling_factor * 0.92)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(VLS_25_49_M = mean(VLS_25_49_M), .groups = 'drop_last') %>% ungroup()
+
+# VLS_50_UP_M	Stock Number of people with HIV on ART who are virally suppressed, males ages 50 and above	
+dat.VLS_50_UP_M <- sim.results %>% filter(Age>=50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(VLS_50_UP_M = sum(On_ART * pop_scaling_factor * 0.92)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(VLS_50_UP_M = mean(VLS_50_UP_M), .groups = 'drop_last') %>% ungroup()
+
+# VLS_00_14_F	Stock Number of people with HIV on ART who are virally suppressed, females ages 0-14	
+dat.VLS_00_14_F <- sim.results %>% filter(Age<15, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(VLS_00_14_F = sum(On_ART * pop_scaling_factor * 0.92)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(VLS_00_14_F = mean(VLS_00_14_F), .groups = 'drop_last') %>% ungroup()
+
+# VLS_15_24_F	Stock Number of people with HIV on ART who are virally suppressed, females ages 15-24	
+dat.VLS_15_24_F <- sim.results %>% filter(Age>=15, Age <25, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(VLS_15_24_F = sum(On_ART * pop_scaling_factor * 0.92)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(VLS_15_24_F = mean(VLS_15_24_F), .groups = 'drop_last') %>% ungroup()
+
+# VLS_25_49_F	Stock Number of people with HIV on ART who are virally suppressed, females ages 25-49	
+dat.VLS_25_49_F <- sim.results %>% filter(Age>=25, Age <50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(VLS_25_49_F = sum(On_ART * pop_scaling_factor * 0.92)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(VLS_25_49_F = mean(VLS_25_49_F), .groups = 'drop_last') %>% ungroup()
+
+# VLS_50_UP_F	Stock Number of people with HIV on ART who are virally suppressed, females ages 50 and above	
+dat.VLS_50_UP_F <- sim.results %>% filter(Age>=50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(VLS_50_UP_F = sum(On_ART * pop_scaling_factor * 0.92)/2, .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(VLS_50_UP_F = mean(VLS_50_UP_F), .groups = 'drop_last') %>% ungroup()
+
+# VLS_FSW	Stock Number of people with HIV on ART who are virally suppressed, female sex workers		
+dat.VLS_FSW <- sim.results %>% filter(Gender == 1, IP_Key.Risk == "HIGH") %>%
+  mutate(Year = floor(Year - .5)) %>%
+  filter(Year <= 2074, Year >= 1985) %>%
+  group_by(sim.ix, scenario_name, Year) %>%
+  summarize(VLS_FSW = sum(On_ART * pop_scaling_factor * 0.92)/2, .groups = 'drop_last') %>%
+  group_by(scenario_name, Year) %>%
+  summarize(VLS_FSW = mean(VLS_FSW), .groups = 'drop_last') %>% ungroup()
+
+
+dat.stock <- dat.Total_00_14_M %>% 
+  merge(dat.Total_15_24_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.Total_25_49_M, by = c("scenario_name", "Year")) %>%
+  merge(dat.Total_50_UP_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.Total_00_14_F,  by = c("scenario_name", "Year")) %>%
+  merge(dat.Total_15_24_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.Total_25_49_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.Total_50_UP_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.Total_FSW, by = c("scenario_name", "Year")) %>%
+  merge(dat.PLHIV_00_14_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.PLHIV_15_24_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.PLHIV_25_49_M, by = c("scenario_name", "Year")) %>%
+  merge(dat.PLHIV_50_UP_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.PLHIV_00_14_F,  by = c("scenario_name", "Year")) %>%
+  merge(dat.PLHIV_15_24_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.PLHIV_25_49_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.PLHIV_50_UP_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.PLHIV_FSW, by = c("scenario_name", "Year")) %>%
+  merge(dat.Diagnosed_00_14_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.Diagnosed_15_24_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.Diagnosed_25_49_M, by = c("scenario_name", "Year")) %>%
+  merge(dat.Diagnosed_50_UP_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.Diagnosed_00_14_F,  by = c("scenario_name", "Year")) %>%
+  merge(dat.Diagnosed_15_24_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.Diagnosed_25_49_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.Diagnosed_50_UP_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.Diagnosed_FSW, by = c("scenario_name", "Year")) %>%
+  merge(dat.ART_00_14_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.ART_15_24_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.ART_25_49_M, by = c("scenario_name", "Year")) %>%
+  merge(dat.ART_50_UP_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.ART_00_14_F,  by = c("scenario_name", "Year")) %>%
+  merge(dat.ART_15_24_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.ART_25_49_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.ART_50_UP_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.ART_FSW, by = c("scenario_name", "Year")) %>%
+  merge(dat.VLS_00_14_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.VLS_15_24_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.VLS_25_49_M, by = c("scenario_name", "Year")) %>%
+  merge(dat.VLS_50_UP_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.VLS_00_14_F,  by = c("scenario_name", "Year")) %>%
+  merge(dat.VLS_15_24_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.VLS_25_49_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.VLS_50_UP_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.VLS_FSW, by = c("scenario_name", "Year"))
+```
+	
+## Flow Variables
+
+```{r}
+# Birth_All	Flow	Annual number of live births
+dat.Birth_All <- sim.results %>%
+  mutate(Year = floor(Year - .5)) %>%
+  filter(Year <= 2074, Year >= 1985) %>%
+  group_by(sim.ix, scenario_name, Year) %>%
+  summarize(dat.Birth_All = sum(GaveBirth * pop_scaling_factor), .groups = 'drop_last') %>%
+  group_by(scenario_name, Year) %>%
+  summarize(dat.Birth_All = mean(dat.Birth_All), .groups = 'drop_last') %>% ungroup()
+
+# Birth_HIV	Flow	Annual number of live births to females with HIV	
+
+# DeathsAll_00_14_M Flow Annual number of all-cause deaths (total population), males ages 0-14	
+dat.DeathsAll_00_14_M <- sim.results %>% filter(Age<15, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsAll_00_14_M = sum(Died * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsAll_00_14_M = mean(DeathsAll_00_14_M), .groups = 'drop_last') %>% ungroup()
+
+# DeathsAll_15_24_M Flow Annual number of all-cause deaths (total population), males ages 15-24	
+dat.DeathsAll_15_24_M <- sim.results %>% filter(Age>=15, Age <25, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsAll_15_24_M = sum(Died * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsAll_15_24_M = mean(DeathsAll_15_24_M), .groups = 'drop_last') %>% ungroup()
+
+# DeathsAll_25_49_M Flow Annual number of all-cause deaths (total population), males ages 25-49	
+dat.DeathsAll_25_49_M <- sim.results %>% filter(Age>=25, Age <50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsAll_25_49_M = sum(Died * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsAll_25_49_M = mean(DeathsAll_25_49_M), .groups = 'drop_last') %>% ungroup()
+
+# DeathsAll_50_UP_M Flow Annual number of all-cause deaths (total population), males ages 50 and above	
+dat.DeathsAll_50_UP_M <- sim.results %>% filter(Age>=50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsAll_50_UP_M = sum(Died * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsAll_50_UP_M = mean(DeathsAll_50_UP_M), .groups = 'drop_last') %>% ungroup()
+
+# DeathsAll_00_14_F Flow Annual number of all-cause deaths (total population), females ages 0-14	
+dat.DeathsAll_00_14_F <- sim.results %>% filter(Age<15, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsAll_00_14_F = sum(Died * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsAll_00_14_F = mean(DeathsAll_00_14_F), .groups = 'drop_last') %>% ungroup()
+
+# DeathsAll_15_24_F Flow Annual number of all-cause deaths (total population), females ages 15-24	
+dat.DeathsAll_15_24_F <- sim.results %>% filter(Age>=15, Age <25, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsAll_15_24_F = sum(Died * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsAll_15_24_F = mean(DeathsAll_15_24_F), .groups = 'drop_last') %>% ungroup()
+
+# DeathsAll_25_49_F Flow Annual number of all-cause deaths (total population), females ages 25-49	
+dat.DeathsAll_25_49_F <- sim.results %>% filter(Age>=25, Age <50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsAll_25_49_F = sum(Died * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsAll_25_49_F = mean(DeathsAll_25_49_F), .groups = 'drop_last') %>% ungroup()
+
+# DeathsAll_50_UP_F Flow Annual number of all-cause deaths (total population), females ages 50 and above	
+dat.DeathsAll_50_UP_F <- sim.results %>% filter(Age>=50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsAll_50_UP_F = sum(Died * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsAll_50_UP_F = mean(DeathsAll_50_UP_F), .groups = 'drop_last') %>% ungroup()
+
+# NewHIV_00_14_M Flow Annual number of all-cause deaths (total population), males ages 0-14	
+dat.NewHIV_00_14_M <- sim.results %>% filter(Age<15, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(NewHIV_00_14_M = sum(Newly.Infected * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(NewHIV_00_14_M = mean(NewHIV_00_14_M), .groups = 'drop_last') %>% ungroup()
+
+# NewHIV_15_24_M Flow Annual number of all-cause deaths (total population), males ages 15-24	
+dat.NewHIV_15_24_M <- sim.results %>% filter(Age>=15, Age <25, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(NewHIV_15_24_M = sum(Newly.Infected * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(NewHIV_15_24_M = mean(NewHIV_15_24_M), .groups = 'drop_last') %>% ungroup()
+
+# NewHIV_25_49_M Flow Annual number of all-cause deaths (total population), males ages 25-49	
+dat.NewHIV_25_49_M <- sim.results %>% filter(Age>=25, Age <50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(NewHIV_25_49_M = sum(Newly.Infected * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(NewHIV_25_49_M = mean(NewHIV_25_49_M), .groups = 'drop_last') %>% ungroup()
+
+# NewHIV_50_UP_M Flow Annual number of all-cause deaths (total population), males ages 50 and above	
+dat.NewHIV_50_UP_M <- sim.results %>% filter(Age>=50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(NewHIV_50_UP_M = sum(Newly.Infected * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(NewHIV_50_UP_M = mean(NewHIV_50_UP_M), .groups = 'drop_last') %>% ungroup()
+
+# NewHIV_00_14_F Flow Annual number of all-cause deaths (total population), females ages 0-14	
+dat.NewHIV_00_14_F <- sim.results %>% filter(Age<15, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(NewHIV_00_14_F = sum(Newly.Infected * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(NewHIV_00_14_F = mean(NewHIV_00_14_F), .groups = 'drop_last') %>% ungroup()
+
+# NewHIV_15_24_F Flow Annual number of all-cause deaths (total population), females ages 15-24	
+dat.NewHIV_15_24_F <- sim.results %>% filter(Age>=15, Age <25, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(NewHIV_15_24_F = sum(Newly.Infected * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(NewHIV_15_24_F = mean(NewHIV_15_24_F), .groups = 'drop_last') %>% ungroup()
+
+# NewHIV_25_49_F Flow Annual number of all-cause deaths (total population), females ages 25-49	
+dat.NewHIV_25_49_F <- sim.results %>% filter(Age>=25, Age <50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(NewHIV_25_49_F = sum(Newly.Infected * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(NewHIV_25_49_F = mean(NewHIV_25_49_F), .groups = 'drop_last') %>% ungroup()
+
+# NewHIV_50_UP_F Flow Annual number of all-cause deaths (total population), females ages 50 and above	
+dat.NewHIV_50_UP_F <- sim.results %>% filter(Age>=50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(NewHIV_50_UP_F = sum(Newly.Infected * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(NewHIV_50_UP_F = mean(NewHIV_50_UP_F), .groups = 'drop_last') %>% ungroup()
+
+# NewHIV_FSW Flow Annual number of new HIV infections, female sex workers		
+dat.NewHIV_FSW <- sim.results %>% filter(Gender == 1, IP_Key.Risk == "HIGH") %>%
+  mutate(Year = floor(Year - .5)) %>%
+  filter(Year <= 2074, Year >= 1985) %>%
+  group_by(sim.ix, scenario_name, Year) %>%
+  summarize(NewHIV_FSW = sum(Newly.Infected * pop_scaling_factor), .groups = 'drop_last') %>%
+  group_by(scenario_name, Year) %>%
+  summarize(NewHIV_FSW = mean(NewHIV_FSW), .groups = 'drop_last') %>% ungroup()
+
+# DeathsHIV_00_14_M Flow Annual number of all-cause deaths (total population), males ages 0-14	
+dat.DeathsHIV_00_14_M <- sim.results %>% filter(Age<15, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsHIV_00_14_M = sum(Died_from_HIV * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsHIV_00_14_M = mean(DeathsHIV_00_14_M), .groups = 'drop_last') %>% ungroup()
+
+# DeathsHIV_15_24_M Flow Annual number of all-cause deaths (total population), males ages 15-24	
+dat.DeathsHIV_15_24_M <- sim.results %>% filter(Age>=15, Age <25, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsHIV_15_24_M = sum(Died_from_HIV * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsHIV_15_24_M = mean(DeathsHIV_15_24_M), .groups = 'drop_last') %>% ungroup()
+
+# DeathsHIV_25_49_M Flow Annual number of all-cause deaths (total population), males ages 25-49	
+dat.DeathsHIV_25_49_M <- sim.results %>% filter(Age>=25, Age <50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsHIV_25_49_M = sum(Died_from_HIV * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsHIV_25_49_M = mean(DeathsHIV_25_49_M), .groups = 'drop_last') %>% ungroup()
+
+# DeathsHIV_50_UP_M Flow Annual number of all-cause deaths (total population), males ages 50 and above	
+dat.DeathsHIV_50_UP_M <- sim.results %>% filter(Age>=50, Gender == 0) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsHIV_50_UP_M = sum(Died_from_HIV * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsHIV_50_UP_M = mean(DeathsHIV_50_UP_M), .groups = 'drop_last') %>% ungroup()
+
+# DeathsHIV_00_14_F Flow Annual number of all-cause deaths (total population), females ages 0-14	
+dat.DeathsHIV_00_14_F <- sim.results %>% filter(Age<15, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsHIV_00_14_F = sum(Died_from_HIV * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsHIV_00_14_F = mean(DeathsHIV_00_14_F), .groups = 'drop_last') %>% ungroup()
+
+# DeathsHIV_15_24_F Flow Annual number of all-cause deaths (total population), females ages 15-24	
+dat.DeathsHIV_15_24_F <- sim.results %>% filter(Age>=15, Age <25, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsHIV_15_24_F = sum(Died_from_HIV * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsHIV_15_24_F = mean(DeathsHIV_15_24_F), .groups = 'drop_last') %>% ungroup()
+
+# DeathsHIV_25_49_F Flow Annual number of all-cause deaths (total population), females ages 25-49	
+dat.DeathsHIV_25_49_F <- sim.results %>% filter(Age>=25, Age <50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsHIV_25_49_F = sum(Died_from_HIV * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsHIV_25_49_F = mean(DeathsHIV_25_49_F), .groups = 'drop_last') %>% ungroup()
+
+# DeathsHIV_50_UP_F Flow Annual number of all-cause deaths (total population), females ages 50 and above	
+dat.DeathsHIV_50_UP_F <- sim.results %>% filter(Age>=50, Gender == 1) %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(DeathsHIV_50_UP_F = sum(Died_from_HIV * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(DeathsHIV_50_UP_F = mean(DeathsHIV_50_UP_F), .groups = 'drop_last') %>% ungroup()
+
+# DALYs_Undiscounted	Flow	Annual number of undiscounted DALYs (total DALY burden, not averted)		
+# TotalCost_Undiscounted	Flow	Annual, undiscounted cost of all programs	
+
+# Percent_circumcised	Flow	Percent of men who are circumcised, ages 15-49
+dat.Percent_circumcised <- merge(
+  sim.results %>% filter(Gender == 0) %>%
+    filter(Age>=15, Age < 50, Gender == 0) %>%
+    mutate(Year = floor(Year - .5)) %>% 
+    filter(Year <= 2074, Year >= 1985) %>% 
+    group_by(sim.ix, scenario_name, Year) %>% 
+    summarize(denom = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+    group_by(scenario_name, Year) %>%
+    summarize(denom = mean(denom), .groups = 'drop_last') %>% ungroup(),
+  sim.results %>% filter(Gender == 0, IsCircumcised == 1) %>%
+    filter(Age>=15, Age < 50, Gender == 0) %>%
+    mutate(Year = floor(Year - .5)) %>% 
+    filter(Year <= 2074, Year >= 1985) %>% 
+    group_by(sim.ix, scenario_name, Year) %>% 
+    summarize(num = sum(Population * pop_scaling_factor)/2, .groups = 'drop_last') %>% 
+    group_by(scenario_name, Year) %>%
+    summarize(num = mean(num), .groups = 'drop_last') %>% ungroup(),
+  by = c("scenario_name", "Year")
+) %>% 
+  mutate(Percent_circumcised = num/denom*100) %>% 
+  select(scenario_name, Year, Percent_circumcised)
+
+# Percent_condom use_GP	Flow	Percent condom use, sexually active general population	
+# PrEP_FSW	Flow	Person years of PrEP distributed to female sex workers
+dat.PrEP_FSW <- sim.results %>% filter(Gender == 1, IP_Key.Risk == "HIGH") %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PrEP_FSW = sum(PrEP_initations * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PrEP_FSW = mean(PrEP_FSW), .groups = 'drop_last') %>% ungroup()
+
+# PrEP_MSM	Flow	Person years of PrEP distributed to men who have sex with men	
+# PrEP_GP	Flow	Person years of PrEP distributed, general population	
+dat.PrEP_GP <- sim.results %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PrEP_GP = sum(PrEP_initations * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PrEP_GP = mean(PrEP_GP), .groups = 'drop_last') %>% ungroup()
+
+# PrEP_Pop_GP	Flow	Annual number of person years eligible for PrEP, general population	
+dat.PrEP_Pop_GP <- sim.results %>% filter(Age < 50, Age >= 15, IP_Key.Risk %in% c("HIGH", "MEDIUM")) %>% 
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(PrEP_Pop_GP = sum(Population/2 * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(PrEP_Pop_GP = mean(PrEP_Pop_GP), .groups = 'drop_last') %>% ungroup()
+
+# NewHIV_PrEP_Pop_GP	Flow	Annual number of new HIV infections, general population eligible for PrEP	
+dat.NewHIV_PrEP_Pop_GP <- sim.results %>% filter(Age < 50, Age >= 15, IP_Key.Risk %in% c("HIGH", "MEDIUM")) %>% 
+  mutate(Year = floor(Year - .5)) %>% 
+  filter(Year <= 2074, Year >= 1985) %>% 
+  group_by(sim.ix, scenario_name, Year) %>% 
+  summarize(NewHIV_PrEP_Pop_GP = sum(Newly.Infected * pop_scaling_factor), .groups = 'drop_last') %>% 
+  group_by(scenario_name, Year) %>%
+  summarize(NewHIV_PrEP_Pop_GP = mean(NewHIV_PrEP_Pop_GP), .groups = 'drop_last') %>% ungroup()
+
+# Percent_FSW reached	Flow	Percent of female sex workers reached by outreach services	
+# Percent_MSM reached	Flow	Percent of men who have sex with men reached by outreach services
+
+dat.flow <- dat.DeathsAll_00_14_M %>% 
+  merge(dat.DeathsAll_15_24_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.DeathsAll_25_49_M, by = c("scenario_name", "Year")) %>%
+  merge(dat.DeathsAll_50_UP_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.DeathsAll_00_14_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.DeathsAll_15_24_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.DeathsAll_25_49_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.DeathsAll_50_UP_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.NewHIV_00_14_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.NewHIV_15_24_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.NewHIV_25_49_M, by = c("scenario_name", "Year")) %>%
+  merge(dat.NewHIV_50_UP_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.NewHIV_00_14_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.NewHIV_15_24_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.NewHIV_25_49_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.NewHIV_50_UP_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.NewHIV_FSW, by = c("scenario_name", "Year")) %>%
+  merge(dat.DeathsHIV_00_14_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.DeathsHIV_15_24_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.DeathsHIV_25_49_M, by = c("scenario_name", "Year")) %>%
+  merge(dat.DeathsHIV_50_UP_M, by = c("scenario_name", "Year")) %>% 
+  merge(dat.DeathsHIV_00_14_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.DeathsHIV_15_24_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.DeathsHIV_25_49_F, by = c("scenario_name", "Year")) %>%
+  merge(dat.DeathsHIV_50_UP_F, by = c("scenario_name", "Year")) %>% 
+  merge(dat.Percent_circumcised, by = c("scenario_name", "Year")) %>% 
+  merge(dat.PrEP_FSW, by = c("scenario_name", "Year")) %>% 
+  merge(dat.PrEP_GP, by = c("scenario_name", "Year")) %>% 
+  merge(dat.PrEP_Pop_GP, by = c("scenario_name", "Year")) %>% 
+  merge(dat.NewHIV_PrEP_Pop_GP, by = c("scenario_name", "Year"))
+```
+
+```{r}
+dat.flow %>% 
+  dplyr::select(Year, PrEP_FSW, PrEP_GP, PrEP_Pop_GP, NewHIV_PrEP_Pop_GP) %>% 
+  pivot_longer(cols = !Year, values_to = 'value', names_to = 'metric') %>%
+  ggplot() + 
+  geom_line(mapping = aes(x = Year, y = value, color = metric)) +
+  facet_wrap(facets = vars(metric), scales = "free_y")
+```
+
+
+# Output
+
+## Kenya
+
+### Status quo
+```{r}
+merge(dat.stock, dat.flow, by = c("scenario_name", "Year")) %>% select(-scenario_name) %>%
+  write_csv("Tables/EMOD_Nyanza_StatusQuo_20250622.csv")
+
+merge(dat.stock, dat.flow, by = c("scenario_name", "Year")) %>% select(-scenario_name) %>% 
+  pivot_longer(cols = -Year, names_to = "Variable", values_to = "Value") %>% 
+  pivot_wider(names_from = Year, values_from = Value) %>% 
+  write_csv("Tables/EMOD_Nyanza_StatusQuo_20250622_pivoted.csv")
+```
+
+### Baseline
+```{r}
+merge(dat.stock, dat.flow, by = c("scenario_name", "Year")) %>% select(-scenario_name) %>%
+  write_csv("Tables/EMOD_Nyanza_Baseline_20250622.csv")
+
+merge(dat.stock, dat.flow, by = c("scenario_name", "Year")) %>% select(-scenario_name) %>% 
+  pivot_longer(cols = -Year, names_to = "Variable", values_to = "Value") %>% 
+  pivot_wider(names_from = Year, values_from = Value) %>% 
+  write_csv("Tables/EMOD_Nyanza_Baseline_20250622_pivoted.csv")
+```
+
+## Malawi
+
+### Status Quo
+```{r}
+merge(dat.stock, dat.flow, by = c("scenario_name", "Year")) %>% select(-scenario_name) %>%
+  write_csv("Tables/EMOD_MWI_StatusQuo_20250622.csv")
+
+merge(dat.stock, dat.flow, by = c("scenario_name", "Year")) %>% select(-scenario_name) %>%
+  pivot_longer(cols = -Year, names_to = "Variable", values_to = "Value") %>% 
+  pivot_wider(names_from = Year, values_from = Value) %>% 
+  write_csv("Tables/EMOD_MWI_StatusQuo_20250622_pivoted.csv")
+```
+
+### Baseline
+
+```{r}
+merge(dat.stock, dat.flow, by = c("scenario_name", "Year")) %>% select(-scenario_name) %>%
+  write_csv("Tables/EMOD_MWI_Baseline_20250622.csv")
+
+merge(dat.stock, dat.flow, by = c("scenario_name", "Year")) %>% select(-scenario_name) %>%
+  pivot_longer(cols = -Year, names_to = "Variable", values_to = "Value") %>% 
+  pivot_wider(names_from = Year, values_from = Value) %>% 
+  write_csv("Tables/EMOD_MWI_Baseline_20250622_pivoted.csv")
+```
