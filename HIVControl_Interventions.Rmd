@@ -22,8 +22,11 @@ devtools::install_github("BershteynLab/EMODAnalyzeR", force = TRUE)
 
 ## Constants
 ```{r}
-CENSUS_YEAR = 2020.5
+KEN_CENSUS_YEAR = 2020.5
 KEN_CENSUS_POP = 6953951
+
+MWI_CENSUS_YEAR = 2018.5
+MWI_CENSUS_POP = 17563749
 
 date.string <- format(Sys.Date(), "%Y%m%d")
 
@@ -42,6 +45,14 @@ tdf.cost.ken = (57 + 32.76)*4.75/12
 tdf.cost.mwi = (57 + 19.15)*4.75/12
 cab.cost.ken = (70 + 23.61)*9.5/12
 cab.cost.mwi = (70 + 18.36)*9.5/12
+
+# Costs of ART per person year
+art.ppy.cost.mwi = 100.10
+art.ppy.cost.ken = 112.55
+
+# Costs of ART adherence
+art.adh.cost.mwi = 11.32 
+art.adh.cost.ken = 32
 
 ```
 
@@ -765,22 +776,30 @@ hivmc.pipeline.flows <- function(sim.results, country = 'mwi'){
           mutate(Year = floor(Year - .5)) %>% 
           group_by(Year, scenario_name, sim.ix) %>% 
           summarize(
+            PYOnART = sum(On_ART * pop_scaling_factor/2),
             Program_VMCC = sum(Program_VMMC  * pop_scaling_factor),
             Initiate_Intervention_PrEP_TDF = sum(Initiate_Intervention_PrEP_TDF * pop_scaling_factor),
-            Initiate_Intervention_PrEP_CAB = sum(Initiate_Intervention_PrEP_CAB * pop_scaling_factor), .groups = 'drop_last'
+            Initiate_Intervention_PrEP_CAB = sum(Initiate_Intervention_PrEP_CAB * pop_scaling_factor),
+            OnART1_defaulter_tracer = if ("OnART1_defaulter_tracer" %in% colnames(.)) sum(OnART1_defaulter_tracer, na.rm = TRUE) else 0,
+            .groups = 'drop_last'
           ) %>% 
           group_by(Year, scenario_name) %>% 
           summarize(
+            PYOnART = mean(PYOnART),
             Program_VMCC = mean(Program_VMCC), 
             Initiate_Intervention_PrEP_TDF = mean(Initiate_Intervention_PrEP_TDF), 
-            Initiate_Intervention_PrEP_CAB = mean(Initiate_Intervention_PrEP_CAB), .groups = 'drop_last'
+            Initiate_Intervention_PrEP_CAB = mean(Initiate_Intervention_PrEP_CAB), 
+            OnART1_defaulter_tracer = mean(OnART1_defaulter_tracer), 
+            .groups = 'drop_last'
           ) %>% 
           mutate(
+            ART_cost = PYOnART * art.ppy.cost.mwi,
             VMMC_cost = Program_VMCC * vmmc.cost.mwi,
             TDF_cost = Initiate_Intervention_PrEP_TDF * tdf.cost.mwi,
-            CAB_cost = Initiate_Intervention_PrEP_CAB * cab.cost.mwi
+            CAB_cost = Initiate_Intervention_PrEP_CAB * cab.cost.mwi,
+            Defaulter_cost = OnART1_defaulter_tracer * art.adh.cost.mwi
           ) %>% 
-          mutate(TotalCost_Undiscounted = VMMC_cost + TDF_cost + CAB_cost)  %>% 
+          mutate(TotalCost_Undiscounted = ART_cost + VMMC_cost + TDF_cost + CAB_cost + Defaulter_cost)  %>% 
           select(Year, scenario_name, TotalCost_Undiscounted)
           
     } else {
@@ -788,22 +807,30 @@ hivmc.pipeline.flows <- function(sim.results, country = 'mwi'){
           mutate(Year = floor(Year - .5)) %>% 
           group_by(Year, scenario_name, sim.ix) %>% 
           summarize(
+            PYOnART = sum(On_ART * pop_scaling_factor/2),
             Program_VMCC = sum(Program_VMMC  * pop_scaling_factor),
             Initiate_Intervention_PrEP_TDF = sum(Initiate_Intervention_PrEP_TDF * pop_scaling_factor),
-            Initiate_Intervention_PrEP_CAB = sum(Initiate_Intervention_PrEP_CAB * pop_scaling_factor), .groups = 'drop_last'
+            Initiate_Intervention_PrEP_CAB = sum(Initiate_Intervention_PrEP_CAB * pop_scaling_factor),
+            OnART1_defaulter_tracer = if ("OnART1_defaulter_tracer" %in% colnames(.)) sum(OnART1_defaulter_tracer, na.rm = TRUE) else 0,
+            .groups = 'drop_last'
           ) %>% 
           group_by(Year, scenario_name) %>% 
           summarize(
+            PyOnART = mean(PYOnART),
             Program_VMCC = mean(Program_VMCC), 
             Initiate_Intervention_PrEP_TDF = mean(Initiate_Intervention_PrEP_TDF), 
-            Initiate_Intervention_PrEP_CAB = mean(Initiate_Intervention_PrEP_CAB), .groups = 'drop_last'
+            Initiate_Intervention_PrEP_CAB = mean(Initiate_Intervention_PrEP_CAB), 
+            OnART1_defaulter_tracer = mean(OnART1_defaulter_tracer), 
+            .groups = 'drop_last'
           ) %>% 
           mutate(
+            ART_cost = PyOnART * art.ppy.cost.ken,
             VMMC_cost = Program_VMCC * vmmc.cost.ken,
             TDF_cost = Initiate_Intervention_PrEP_TDF * tdf.cost.ken,
-            CAB_cost = Initiate_Intervention_PrEP_CAB * cab.cost.ken
+            CAB_cost = Initiate_Intervention_PrEP_CAB * cab.cost.ken,
+            Defaulter_cost = OnART1_defaulter_tracer * art.adh.cost.ken
           ) %>% 
-          mutate(TotalCost_Undiscounted = VMMC_cost + TDF_cost + CAB_cost) %>% 
+          mutate(TotalCost_Undiscounted = ART_cost + VMMC_cost + TDF_cost + CAB_cost) %>% 
           select(Year, scenario_name, TotalCost_Undiscounted)
     }
   
@@ -1054,35 +1081,136 @@ hivmc.pipeline.dalys <- function(daly.sim.results){
 Let's do this by scenario, pairing together each set of simulations for each scenario
 
 ```{r}
-scenario_table = data.table(
-  scenario.name = c('mwi_tdf_agyw', 'mwi_tdf_fsw', "mwi_choice_agyw", "mwi_choice_fsw", "vmmc"),
+scenario_table.mwi = data.table(
+  scenario.name = c('mwi_tdf_agyw', 'mwi_tdf_fsw', "mwi_choice_agyw", "mwi_choice_fsw", "mwi_vmmc", "mwi_baseline", "mwi_statusquo", "mwi_retention"),
   daly.path = c(
     "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_dalys_prep_tdf_agyw___2025_09_04_17_14_51_604115",
     "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_dalys_prep_tdf_agyw___2025_09_04_17_14_51_604115",
     "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_dalys_prep_choice_agyw___2025_09_04_17_18_23_147996/",
     "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_dalys_prep_choice_fsw___2025_09_04_17_16_51_968786/",
-    "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_dalys_vmmc___2025_09_04_17_11_14_208039/"
+    "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_dalys_vmmc___2025_09_04_17_11_14_208039/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_dalys_baseline___2026_01_12_10_42_58_811432/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_PrEP-hivcontrol_dalys_statusquo___2026_01_13_13_56_19_514708/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_dalys_retention___2026_01_12_10_44_08_214674/"
   ),
   all.path = c(
     "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_prep_tdf_agyw___2025_09_04_17_14_46_362638",
     "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_prep_tdf_fsw___2025_09_04_17_13_16_691325/",    
     "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_prep_choice_agyw___2025_09_04_17_18_17_076653/",
     "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_prep_choice_fsw___2025_09_04_17_16_49_044421/",
-    "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_vmmc___2025_09_04_17_11_13_894805/"
+    "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_vmmc___2025_09_04_17_11_13_894805/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_baseline___2026_01_08_19_47_01_292312/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_PrEP-hivcontrol_statusquo___2026_01_13_13_55_42_633600/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/MWI/Baseline-campaign_Malawi_20250617_HIVControl_interventions-hivcontrol_retention___2026_01_08_19_49_05_844533/"
   )
 )
 ```
 
-## Load data
-```{r}
-ix = 1
+## Automated outputs
 
-scenario.name = scenario_table$scenario.name[[ix]]
+```{r}
+
+for (ix in 1:7) {
+  scenario.name = scenario_table.mwi$scenario.name[[ix]]
+  print(scenario.name)
+  
+  ## Load data
+  ### DALY metrics
+  daly.sim.results <- NULL
+  
+  experiment.path <- scenario_table.mwi$daly.path[[ix]]
+  
+  daly.sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+      experiment_path = experiment.path,
+      scenario_name = scenario.name,
+      summarize_columns = c("Population","Infected", "On_ART",
+                            "Died", "Died_from_HIV",
+                            "Newly.Infected","Diagnosed"
+                            ),
+      stratify_columns = c("Year", "Gender", "Age"),
+      min_age_inclusive = 0,
+      max_age_inclusive = 99
+    )
+  
+  sim.results.pop.scaling <- daly.sim.results %>%
+      filter(Year == MWI_CENSUS_YEAR) %>% 
+      group_by(sim.ix, scenario_name) %>%
+      summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
+      mutate(pop_scaling_factor = MWI_CENSUS_POP/total.pop)
+  
+  daly.sim.results <- daly.sim.results %>%
+    inner_join(
+      sim.results.pop.scaling,
+      by = c("sim.ix", "scenario_name")
+    )
+  
+  ### All other metrics
+  sim.results <- NULL 
+  
+  experiment.path <- scenario_table.mwi$all.path[[ix]]
+  
+  sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+      experiment_path = experiment.path,
+      scenario_name = scenario.name,
+      summarize_columns = c("Population","Infected", "On_ART",
+                            "Died", "Died_from_HIV",
+                            "Newly.Infected","Diagnosed",
+                            "GaveBirth",
+                            "Program_VMMC",
+                            "Initiate_Background_PrEP","Initiate_Intervention_PrEP_TDF","Initiate_Intervention_PrEP_CAB"
+                            ),
+      stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP"),
+      min_age_inclusive = 0,
+      max_age_inclusive = 99
+    )
+  
+  sim.results.pop.scaling <- sim.results %>%
+      filter(Year == MWI_CENSUS_YEAR) %>%
+      group_by(sim.ix, scenario_name) %>%
+      summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
+      mutate(pop_scaling_factor = MWI_CENSUS_POP/total.pop)
+  
+  sim.results <- sim.results %>%
+    inner_join(
+      sim.results.pop.scaling,
+      by = c("sim.ix", "scenario_name")
+    )
+  
+  sim.results <- sim.results %>% 
+    mutate(PrEP_initations = Initiate_Intervention_PrEP_TDF + Initiate_Intervention_PrEP_CAB + Initiate_Background_PrEP)
+  
+  print(paste0("Tables/EMOD_MWI_Interventions_",scenario.name,"_",date.string,".csv"))
+  
+  ## Extract metrics
+  dat.dalys <- hivmc.pipeline.dalys(daly.sim.results)
+
+  dat.stocks <- hivmc.pipeline.stocks(sim.results)
+  dat.flows <- hivmc.pipeline.flows(sim.results, country = 'mwi') %>% 
+    left_join(dat.dalys, by = "Year", suffix = c("", ".new")) %>% 
+    mutate(DALYs_Undiscounted = ifelse(!is.na(DALYs_Undiscounted.new), DALYs_Undiscounted.new, DALYs_Undiscounted))  %>% 
+    select(-c(scenario_name.new, DALYs_Undiscounted.new))
+  
+  ## Output data
+  merge(dat.stocks, dat.flows, by = c("scenario_name", "Year")) %>% select(-c(scenario_name)) %>%
+    pivot_longer(cols = -Year, names_to = "Variable", values_to = "Value") %>% 
+    pivot_wider(names_from = Year, values_from = Value) %>% 
+    write_csv(file = paste0("Tables/EMOD_MWI_Interventions_",scenario.name,"_",date.string,".csv"))
+}
+
+```
+
+
+## Load data
+For now, this will be the placeholder for where we look at the ART retention, given that most simulation outputs lack this column
+```{r}
+ix = 8
+
+scenario.name = scenario_table.mwi$scenario.name[[ix]]
 
 ## DALY metrics
 daly.sim.results <- NULL
 
-experiment.path <- scenario_table$daly.path[[ix]]
+experiment.path <- scenario_table.mwi$daly.path[[ix]]
 
 daly.sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
     experiment_path = experiment.path,
@@ -1097,10 +1225,10 @@ daly.sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
   )
 
 sim.results.pop.scaling <- daly.sim.results %>%
-    filter(Year == CENSUS_YEAR) %>%
+    filter(Year == MWI_CENSUS_YEAR) %>% 
     group_by(sim.ix, scenario_name) %>%
     summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
-    mutate(pop_scaling_factor = MALAWI_CENSUS_POP/total.pop)
+    mutate(pop_scaling_factor = MWI_CENSUS_POP/total.pop)
 
 daly.sim.results <- daly.sim.results %>%
   inner_join(
@@ -1112,7 +1240,7 @@ daly.sim.results <- daly.sim.results %>%
 
 sim.results <- NULL 
 
-experiment.path <- scenario_table$all.path[[ix]]
+experiment.path <- scenario_table.mwi$all.path[[ix]]
 
 sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
     experiment_path = experiment.path,
@@ -1122,19 +1250,18 @@ sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
                           "Newly.Infected","Diagnosed",
                           "GaveBirth",
                           "Program_VMMC",
-                          "Initiate_Background_PrEP","Initiate_Intervention_PrEP_TDF","Initiate_Intervention_PrEP_CAB",
-                          "PrEP_Choice_AGYW","PrEP_Choice_FSW"
+                          "Initiate_Background_PrEP","Initiate_Intervention_PrEP_TDF","Initiate_Intervention_PrEP_CAB"
                           ),
-    stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP"),
+    stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP", "OnART1_defaulter_tracer"),
     min_age_inclusive = 0,
     max_age_inclusive = 99
   )
 
 sim.results.pop.scaling <- sim.results %>%
-    filter(Year == CENSUS_YEAR) %>%
+    filter(Year == MWI_CENSUS_YEAR) %>%
     group_by(sim.ix, scenario_name) %>%
     summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
-    mutate(pop_scaling_factor = MALAWI_CENSUS_POP/total.pop)
+    mutate(pop_scaling_factor = MWI_CENSUS_POP/total.pop)
 
 sim.results <- sim.results %>%
   inner_join(
@@ -1177,38 +1304,136 @@ Let's do this by scenario, pairing together each set of simulations for each sce
 
 ```{r}
 
-scenario_table = data.table(
-  scenario.name = c("ken_tdf_agyw", "ken_tdf_fsw", "ken_choice_agyw", "ken_choice_fsw", "ken_vmmc"),
+scenario_table.ken = data.table(
+  scenario.name = c("ken_tdf_agyw", "ken_tdf_fsw", "ken_choice_agyw", "ken_choice_fsw", "ken_vmmc", "ken_baseline", "ken_statusquo", "ken_adherence"),
   daly.path = c(
     "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_dalys_prep_tdf_agyw___2025_09_19_10_45_03_717842/",
     "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_dalys_prep_tdf_fsw___2025_09_19_10_42_57_027047/",
     "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_dalys_prep_choice_agyw___2025_09_19_10_49_21_366315/",
     "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_dalys_prep_choice_fsw___2025_09_19_10_47_17_005188/",
-    "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_dalys_vmmc___2025_09_19_10_40_42_454181/"
+    "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_dalys_vmmc___2025_09_19_10_40_42_454181/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_dalys_baseline___2026_01_08_12_44_31_900625/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_baseline_20250606_PrEP-hivcontrol_dalys_statusquo___2026_01_13_18_04_31_971154/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_dalys_retention___2026_01_08_12_45_50_345300/"
   ),
   all.path = c(
     "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_prep_tdf_agyw___2025_09_19_10_44_59_536659/",
     "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_prep_tdf_fsw___2025_09_19_10_42_51_008186/",
     "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_prep_choice_agyw___2025_09_19_10_49_16_111977/",
     "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_prep_choice_fsw___2025_09_19_10_47_08_038047/",
-    "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_vmmc___2025_09_19_10_40_41_840621/"
+    "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_vmmc___2025_09_19_10_40_41_840621/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_baseline___2026_01_08_12_44_33_039596/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_baseline_20250606_PrEP-hivcontrol_statusquo___2026_01_13_18_04_31_971158/",
+    "/gpfs/scratch/citrod01/experiments/HIVControl/KEN/Baseline-campaign_Nyanza_20250606_HIVControl_interventions-hivcontrol_retention___2026_01_08_12_45_55_398931/"
   )
 )
 ```
 
-currently ready: AGYW TDF, FSW TDF, VMMC
-still waiting on 2 sims dalys, 1 sim non dalys
+## Automated outputs
+
+```{r}
+
+for (ix in 1:7) {
+  scenario.name = scenario_table.ken$scenario.name[[ix]]
+  print(scenario.name)
+  
+  ## Load data
+  ### DALY metrics
+  daly.sim.results <- NULL
+  
+  experiment.path <- scenario_table.ken$daly.path[[ix]]
+  
+  daly.sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+      experiment_path = experiment.path,
+      scenario_name = scenario.name,
+      summarize_columns = c("Population","Infected", "On_ART",
+                            "Died", "Died_from_HIV",
+                            "Newly.Infected","Diagnosed"
+                            ),
+      stratify_columns = c("Year", "Gender", "Age"),
+      min_age_inclusive = 0,
+      max_age_inclusive = 99
+    )
+  
+  sim.results.pop.scaling <- daly.sim.results %>%
+      filter(Year == KEN_CENSUS_YEAR) %>% 
+      group_by(sim.ix, scenario_name) %>%
+      summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
+      mutate(pop_scaling_factor = KEN_CENSUS_POP/total.pop)
+  
+  daly.sim.results <- daly.sim.results %>%
+    inner_join(
+      sim.results.pop.scaling,
+      by = c("sim.ix", "scenario_name")
+    )
+  
+  ### All other metrics
+  sim.results <- NULL 
+  
+  experiment.path <- scenario_table.ken$all.path[[ix]]
+  
+  sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+      experiment_path = experiment.path,
+      scenario_name = scenario.name,
+      summarize_columns = c("Population","Infected", "On_ART",
+                            "Died", "Died_from_HIV",
+                            "Newly.Infected","Diagnosed",
+                            "GaveBirth",
+                            "Program_VMMC",
+                            "Initiate_Background_PrEP","Initiate_Intervention_PrEP_TDF","Initiate_Intervention_PrEP_CAB"
+                            ),
+      stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP"),
+      min_age_inclusive = 0,
+      max_age_inclusive = 99
+    )
+  
+  sim.results.pop.scaling <- sim.results %>%
+      filter(Year == KEN_CENSUS_YEAR) %>%
+      group_by(sim.ix, scenario_name) %>%
+      summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
+      mutate(pop_scaling_factor = KEN_CENSUS_POP/total.pop)
+  
+  sim.results <- sim.results %>%
+    inner_join(
+      sim.results.pop.scaling,
+      by = c("sim.ix", "scenario_name")
+    )
+  
+  sim.results <- sim.results %>% 
+    mutate(PrEP_initations = Initiate_Intervention_PrEP_TDF + Initiate_Intervention_PrEP_CAB + Initiate_Background_PrEP)
+  
+  print(paste0("Tables/EMOD_KEN_Interventions_",scenario.name,"_",date.string,".csv"))
+  
+  ## Extract metrics
+  dat.dalys <- hivmc.pipeline.dalys(daly.sim.results)
+
+  dat.stocks <- hivmc.pipeline.stocks(sim.results)
+  dat.flows <- hivmc.pipeline.flows(sim.results, country = 'ken') %>% 
+    left_join(dat.dalys, by = "Year", suffix = c("", ".new")) %>% 
+    mutate(DALYs_Undiscounted = ifelse(!is.na(DALYs_Undiscounted.new), DALYs_Undiscounted.new, DALYs_Undiscounted))  %>% 
+    select(-c(scenario_name.new, DALYs_Undiscounted.new))
+  
+  ## Output data
+  merge(dat.stocks, dat.flows, by = c("scenario_name", "Year")) %>% select(-c(scenario_name)) %>%
+    pivot_longer(cols = -Year, names_to = "Variable", values_to = "Value") %>% 
+    pivot_wider(names_from = Year, values_from = Value) %>% 
+    write_csv(file = paste0("Tables/EMOD_KEN_Interventions_",scenario.name,"_",date.string,".csv"))
+}
+
+```
+
 
 ## Load data
+For now, this will be the placeholder for where we look at the ART retention, given that most simulation outputs lack this column
 ```{r}
-ix = 5
+ix = 8 
 
-scenario.name = scenario_table$scenario.name[[ix]]
+scenario.name = scenario_table.ken$scenario.name[[ix]]
 
 ## DALY metrics
 daly.sim.results <- NULL
 
-experiment.path <- scenario_table$daly.path[[ix]]
+experiment.path <- scenario_table.ken$daly.path[[ix]]
 
 daly.sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
     experiment_path = experiment.path,
@@ -1223,10 +1448,10 @@ daly.sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
   )
 
 sim.results.pop.scaling <- daly.sim.results %>%
-    filter(Year == CENSUS_YEAR) %>%
+    filter(Year == KEN_CENSUS_YEAR) %>%
     group_by(sim.ix, scenario_name) %>%
     summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
-    mutate(pop_scaling_factor = MALAWI_CENSUS_POP/total.pop)
+    mutate(pop_scaling_factor = KEN_CENSUS_POP/total.pop)
 
 daly.sim.results <- daly.sim.results %>%
   inner_join(
@@ -1238,7 +1463,7 @@ daly.sim.results <- daly.sim.results %>%
 
 sim.results <- NULL 
 
-experiment.path <- scenario_table$all.path[[ix]]
+experiment.path <- scenario_table.ken$all.path[[ix]]
 
 sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
     experiment_path = experiment.path,
@@ -1250,13 +1475,13 @@ sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
                           "Program_VMMC",
                           "Initiate_Background_PrEP","Initiate_Intervention_PrEP_TDF","Initiate_Intervention_PrEP_CAB"
                           ),
-    stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP"),
+    stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP", "OnART1_defaulter_tracer"),
     min_age_inclusive = 0,
     max_age_inclusive = 99
   )
 
 sim.results.pop.scaling <- sim.results %>%
-    filter(Year == CENSUS_YEAR) %>%
+    filter(Year == KEN_CENSUS_YEAR) %>%
     group_by(sim.ix, scenario_name) %>%
     summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
     mutate(pop_scaling_factor = KEN_CENSUS_POP/total.pop)

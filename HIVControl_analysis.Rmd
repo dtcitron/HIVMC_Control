@@ -1,0 +1,533 @@
+---
+title: "HIVControl_Analysis"
+output: html_document
+date: "2025-06-19"
+---
+
+Use this notebook to spot-check some of our HIVControl results
+
+# Load Libraries
+```{r}
+library(tidyverse)
+library(data.table)
+library(magrittr)
+library(devtools)
+
+devtools::install_github("BershteynLab/EMODAnalyzeR", force = TRUE)
+```
+
+# Check results
+
+Does turning off PrEP and VMMC do literally anything at all?
+
+## MWI 
+```{r}
+mwi.statusquo <- read_csv("Tables/EMOD_MWI_StatusQuo_20250622.csv")
+
+mwi.baseline <- read_csv("Tables/EMOD_MWI_Baseline_20250622.csv")
+
+ggplot()  + 
+  geom_line(data = mwi.statusquo,
+            mapping = aes(x = Year, y = NewHIV_25_49_F), color = 'black') + 
+  geom_line(data = mwi.baseline,
+            mapping = aes(x = Year, y = NewHIV_25_49_F), color = 'red')
+
+ggplot()  + 
+  geom_line(data = mwi.statusquo,
+            mapping = aes(x = Year, y = NewHIV_25_49_M), color = 'black') + 
+  geom_line(data = mwi.baseline,
+            mapping = aes(x = Year, y = NewHIV_25_49_M), color = 'red')
+
+
+ggplot()  + 
+  geom_line(data = mwi.statusquo,
+            mapping = aes(x = Year, y = NewHIV_15_24_F), color = 'black') + 
+  geom_line(data = mwi.baseline,
+            mapping = aes(x = Year, y = NewHIV_15_24_F), color = 'red')
+
+
+ggplot()  + 
+  geom_line(data = mwi.statusquo,
+            mapping = aes(x = Year, y = NewHIV_15_24_M), color = 'black') + 
+  geom_line(data = mwi.baseline,
+            mapping = aes(x = Year, y = NewHIV_15_24_M), color = 'red')
+```
+## KEN 
+```{r}
+
+ken.statusquo <- read_csv("Tables/EMOD_Nyanza_StatusQuo_20250622.csv")
+
+ken.baseline <- read_csv("Tables/EMOD_Nyanza_Baseline_20250622.csv")
+
+ggplot()  + 
+  geom_line(data = ken.statusquo,
+            mapping = aes(x = Year, y = NewHIV_25_49_F), color = 'black') + 
+  geom_line(data = ken.baseline,
+            mapping = aes(x = Year, y = NewHIV_25_49_F), color = 'red')
+
+ggplot()  + 
+  geom_line(data = ken.statusquo,
+            mapping = aes(x = Year, y = NewHIV_25_49_M), color = 'black') + 
+  geom_line(data = ken.baseline,
+            mapping = aes(x = Year, y = NewHIV_25_49_M), color = 'red')
+
+
+ggplot()  + 
+  geom_line(data = ken.statusquo,
+            mapping = aes(x = Year, y = NewHIV_15_24_F), color = 'black') + 
+  geom_line(data = ken.baseline,
+            mapping = aes(x = Year, y = NewHIV_15_24_F), color = 'red')
+
+
+ggplot()  + 
+  geom_line(data = ken.statusquo,
+            mapping = aes(x = Year, y = NewHIV_15_24_M), color = 'black') + 
+  geom_line(data = ken.baseline,
+            mapping = aes(x = Year, y = NewHIV_15_24_M), color = 'red')
+```
+## MWI - comparing interventions
+```{r}
+
+vmmc.results <- read_csv("Tables/EMOD_MWI_Interventions_vmmc_20250928.csv")
+
+vmmc.results %>% names
+
+vmmc.results$Variable %>% unique 
+
+vmmc.results %>% pivot_longer(
+  -Variable, names_to = "Year", values_to = "Values"
+  ) %>% 
+  ggplot() +
+   geom_line()
+```
+
+# Check on DALY estimates
+```{r}
+ken.baseline <- read_csv("Tables/EMOD_KEN_Interventions_ken_baseline_20260114.csv")
+
+ken.vmmc <- read_csv("Tables/EMOD_KEN_Interventions_ken_vmmc_20260114.csv")
+
+ken.tdf.agyw <- read_csv("Tables/EMOD_KEN_Interventions_ken_tdf_agyw_20260114.csv")
+
+ken.statusquo <- read_csv("Tables/EMOD_KEN_Interventions_ken_statusquo_20260114.csv")
+
+ken.results <- rbind(
+  ken.baseline %>% mutate(scenario = 'baseline'),
+  ken.vmmc %>% mutate(scenario = 'vmmc'),
+  ken.statusquo %>% mutate(scenario = 'sq'), 
+  ken.tdf.agyw %>% mutate(scenario = 'tdf.agyw')
+)
+
+mwi.tdf.agyw <- read_csv("Tables/EMOD_MWI_Interventions_mwi_tdf_agyw_20260114.csv")
+
+mwi.tdf.fsw <- read_csv("Tables/EMOD_MWI_Interventions_mwi_tdf_fsw_20260114.csv")
+
+mwi.choice.agyw <- read_csv("Tables/EMOD_MWI_Interventions_mwi_choice_agyw_20260114.csv")
+
+mwi.baseline <- read_csv("Tables/EMOD_MWI_Interventions_mwi_baseline_20260114.csv")
+
+mwi.vmmc <- read_csv("Tables/EMOD_MWI_Interventions_mwi_vmmc_20260114.csv")
+
+mwi.statusquo <- read_csv("Tables/EMOD_MWI_Interventions_mwi_statusquo_20260114.csv")
+
+mwi.retention <- read_csv("Tables/EMOD_MWI_Interventions_mwi_retention_20260114.csv")
+
+mwi.results <- rbind(
+  mwi.baseline %>% mutate(scenario = 'baseline'),
+  mwi.vmmc %>% mutate(scenario = 'vmmc'),
+  mwi.statusquo %>% mutate(scenario = 'sq'), 
+  mwi.tdf.agyw %>% mutate(scenario = 'tdf.agyw'),
+  mwi.tdf.fsw %>% mutate(scenario = 'tdf.fsw'),
+  mwi.choice.agyw %>% mutate(scenario = 'choice.agyw'),
+  mwi.retention %>% mutate(scenario = 'ret')
+)
+```
+
+## MWI
+
+```{r}
+mwi.results %>% 
+  pivot_longer(
+    cols = c(-Variable, -scenario), names_to = "Year"
+  ) %>% pivot_wider(
+    id_cols = c(Year,scenario), names_from = Variable, values_from = value
+  ) %>% 
+  ungroup() %>%
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = DALYs_Undiscounted, color = scenario))  +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw() 
+
+```
+```{r}
+
+mwi.results %>% 
+  pivot_longer(
+    cols = c(-Variable, -scenario), names_to = "Year"
+  ) %>% pivot_wider(
+    id_cols = c(Year,scenario), names_from = Variable, values_from = value
+  ) %>% 
+  ungroup() %>%
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = TotalCost_Undiscounted, color = scenario))  +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw() 
+```
+
+
+## KEN
+
+
+```{r}
+ken.results %>% 
+  pivot_longer(
+    cols = c(-Variable, -scenario), names_to = "Year"
+  ) %>% pivot_wider(
+    id_cols = c(Year,scenario), names_from = Variable, values_from = value
+  ) %>% 
+  ungroup() %>%
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = DALYs_Undiscounted, color = scenario))  +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw() 
+
+
+
+```
+
+
+```{r}
+ken.results %>% 
+  pivot_longer(
+    cols = c(-Variable, -scenario), names_to = "Year"
+  ) %>% pivot_wider(
+    id_cols = c(Year,scenario), names_from = Variable, values_from = value
+  ) %>% 
+  ungroup() %>%
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = TotalCost_Undiscounted, color = scenario))  +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw() 
+```
+
+
+```{r}
+ken.baseline %>% 
+  pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+  pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+  mutate(scenario = 'baseline') %>% 
+  ungroup() %>% 
+  rbind(
+    ken.vmmc %>% 
+      pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+      pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+      mutate(scenario = 'vmmc') %>% 
+      mutate(DALYs_Undiscounted = DALYs_Undiscounted) %>% 
+      ungroup()
+  ) %>%
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = DALYs_Undiscounted, color = scenario))  +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw() 
+
+
+ken.baseline %>% 
+  pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+  pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+  mutate(scenario = 'baseline') %>% 
+  ungroup() %>% 
+  rbind(
+    ken.tdf.agyw %>% 
+      pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+      pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+      mutate(scenario = 'vmmc') %>% 
+      mutate(DALYs_Undiscounted = DALYs_Undiscounted) %>% 
+      ungroup()
+  ) %>%
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = DALYs_Undiscounted, color = scenario))  +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw() 
+
+```
+
+```{r}
+ken.baseline %>% 
+  pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+  pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+  mutate(scenario = 'baseline') %>% 
+  ungroup() %>% 
+  rbind(
+    ken.vmmc %>% 
+      pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+      pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+      mutate(scenario = 'vmmc') %>% 
+      mutate(DALYs_Undiscounted = DALYs_Undiscounted) %>% 
+      ungroup()
+  ) %>%
+  mutate(Died_from_HIV = DeathsAll_00_14_M + DeathsAll_00_14_F + DeathsAll_15_24_M + DeathsAll_15_24_F + 
+         DeathsAll_25_49_M + DeathsAll_25_49_F + DeathsHIV_50_UP_M + DeathsHIV_50_UP_F,
+       NewHIV = NewHIV_00_14_F + NewHIV_00_14_M + NewHIV_15_24_F + NewHIV_15_24_M + 
+         NewHIV_25_49_F + NewHIV_25_49_M + NewHIV_50_UP_F + NewHIV_50_UP_M) %>% 
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = Died_from_HIV, color = scenario)) +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw()
+
+
+ken.baseline %>% 
+  pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+  pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+  mutate(scenario = 'baseline') %>% 
+  ungroup() %>% 
+  rbind(
+    ken.tdf.agyw %>% 
+      pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+      pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+      mutate(scenario = 'vmmc') %>% 
+      mutate(DALYs_Undiscounted = DALYs_Undiscounted) %>% 
+      ungroup()
+  ) %>%
+  mutate(Died_from_HIV = DeathsAll_00_14_M + DeathsAll_00_14_F + DeathsAll_15_24_M + DeathsAll_15_24_F + 
+         DeathsAll_25_49_M + DeathsAll_25_49_F + DeathsHIV_50_UP_M + DeathsHIV_50_UP_F,
+       NewHIV = NewHIV_00_14_F + NewHIV_00_14_M + NewHIV_15_24_F + NewHIV_15_24_M + 
+         NewHIV_25_49_F + NewHIV_25_49_M + NewHIV_50_UP_F + NewHIV_50_UP_M) %>% 
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = Died_from_HIV, color = scenario)) +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw()
+
+
+```
+
+```{r}
+ken.baseline %>% 
+  pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+  pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+  mutate(scenario = 'baseline') %>% 
+  ungroup() %>% 
+  rbind(
+    ken.vmmc %>% 
+      pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+      pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+      mutate(scenario = 'vmmc') %>% 
+      mutate(DALYs_Undiscounted = DALYs_Undiscounted) %>% 
+      ungroup()
+  ) %>%
+  mutate(Died_from_HIV = DeathsAll_00_14_M + DeathsAll_00_14_F + DeathsAll_15_24_M + DeathsAll_15_24_F + 
+         DeathsAll_25_49_M + DeathsAll_25_49_F + DeathsHIV_50_UP_M + DeathsHIV_50_UP_F,
+       NewHIV = NewHIV_00_14_F + NewHIV_00_14_M + NewHIV_15_24_F + NewHIV_15_24_M + 
+         NewHIV_25_49_F + NewHIV_25_49_M + NewHIV_50_UP_F + NewHIV_50_UP_M) %>% 
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = NewHIV, color = scenario)) +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw()
+
+
+ken.baseline %>% 
+  pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+  pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+  mutate(scenario = 'baseline') %>% 
+  ungroup() %>% 
+  rbind(
+    ken.tdf.agyw %>% 
+      pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+      pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+      mutate(scenario = 'vmmc') %>% 
+      mutate(DALYs_Undiscounted = DALYs_Undiscounted) %>% 
+      ungroup()
+  ) %>%
+  mutate(Died_from_HIV = DeathsAll_00_14_M + DeathsAll_00_14_F + DeathsAll_15_24_M + DeathsAll_15_24_F + 
+         DeathsAll_25_49_M + DeathsAll_25_49_F + DeathsHIV_50_UP_M + DeathsHIV_50_UP_F,
+       NewHIV = NewHIV_00_14_F + NewHIV_00_14_M + NewHIV_15_24_F + NewHIV_15_24_M + 
+         NewHIV_25_49_F + NewHIV_25_49_M + NewHIV_50_UP_F + NewHIV_50_UP_M) %>% 
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = NewHIV, color = scenario)) +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw()
+```
+
+```{r}
+ken.baseline %>% 
+  pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+  pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+  mutate(scenario = 'baseline') %>% 
+  ungroup() %>% 
+  rbind(
+    ken.vmmc %>% 
+      pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+      pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+      mutate(scenario = 'vmmc') %>% 
+      mutate(DALYs_Undiscounted = DALYs_Undiscounted) %>% 
+      ungroup()
+  ) %>%
+  mutate(Died_from_HIV = DeathsAll_00_14_M + DeathsAll_00_14_F + DeathsAll_15_24_M + DeathsAll_15_24_F + 
+         DeathsAll_25_49_M + DeathsAll_25_49_F + DeathsHIV_50_UP_M + DeathsHIV_50_UP_F,
+       NewHIV = NewHIV_00_14_F + NewHIV_00_14_M + NewHIV_15_24_F + NewHIV_15_24_M + 
+         NewHIV_25_49_F + NewHIV_25_49_M + NewHIV_50_UP_F + NewHIV_50_UP_M,
+       PLHIV = PLHIV_00_14_M + PLHIV_00_14_F + PLHIV_15_24_M + PLHIV_15_24_F + 
+         PLHIV_25_49_M + PLHIV_25_49_F + PLHIV_50_UP_M + PLHIV_50_UP_F) %>% 
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = PLHIV, color = scenario)) +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw()
+```
+
+
+
+```{r}
+mwi.baseline %>% 
+  pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+  pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+  mutate(scenario = 'baseline') %>% 
+  ungroup() %>% 
+  rbind(
+    mwi.tdf.agyw %>% 
+      pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+      pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+      mutate(scenario = 'vmmc') %>% 
+      mutate(DALYs_Undiscounted = DALYs_Undiscounted) %>% 
+      ungroup()
+  ) %>%
+  mutate(Died_from_HIV = DeathsAll_00_14_M + DeathsAll_00_14_F + DeathsAll_15_24_M + DeathsAll_15_24_F + 
+         DeathsAll_25_49_M + DeathsAll_25_49_F + DeathsHIV_50_UP_M + DeathsHIV_50_UP_F,
+       NewHIV = NewHIV_00_14_F + NewHIV_00_14_M + NewHIV_15_24_F + NewHIV_15_24_M + 
+         NewHIV_25_49_F + NewHIV_25_49_M + NewHIV_50_UP_F + NewHIV_50_UP_M,
+       PLHIV = PLHIV_00_14_M + PLHIV_00_14_F + PLHIV_15_24_M + PLHIV_15_24_F + 
+         PLHIV_25_49_M + PLHIV_25_49_F + PLHIV_50_UP_M + PLHIV_50_UP_F) %>% 
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = NewHIV, color = scenario)) +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw()
+
+mwi.baseline %>% 
+  pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+  pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+  mutate(scenario = 'baseline') %>% 
+  ungroup() %>% 
+  rbind(
+      mwi.tdf.agyw %>% 
+      pivot_longer(cols = c(-Variable), names_to = "Year") %>% 
+      pivot_wider(id_cols = Year, names_from = Variable, values_from = value) %>% 
+      mutate(scenario = 'vmmc') %>% 
+      mutate(DALYs_Undiscounted = DALYs_Undiscounted) %>% 
+      ungroup()
+  ) %>%
+  mutate(Died_from_HIV = DeathsAll_00_14_M + DeathsAll_00_14_F + DeathsAll_15_24_M + DeathsAll_15_24_F + 
+         DeathsAll_25_49_M + DeathsAll_25_49_F + DeathsHIV_50_UP_M + DeathsHIV_50_UP_F,
+       NewHIV = NewHIV_00_14_F + NewHIV_00_14_M + NewHIV_15_24_F + NewHIV_15_24_M + 
+         NewHIV_25_49_F + NewHIV_25_49_M + NewHIV_50_UP_F + NewHIV_50_UP_M,
+       PLHIV = PLHIV_00_14_M + PLHIV_00_14_F + PLHIV_15_24_M + PLHIV_15_24_F + 
+         PLHIV_25_49_M + PLHIV_25_49_F + PLHIV_50_UP_M + PLHIV_50_UP_F) %>% 
+  mutate(Year = as.numeric(Year)) %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = DALYs_Undiscounted, color = scenario)) +
+  scale_x_continuous(breaks = seq(1980,2200,10)) +
+  theme_bw()
+```
+
+### check on what's going on at the end of the simulations
+
+```{r}
+ix = 1
+
+scenario.name = scenario_table.mwi$scenario.name[[ix]]
+
+experiment.path <- scenario_table.mwi$all.path[[ix]]
+
+sim.results <- EMODAnalyzeR::read.simulation.results.bigpurple(
+    experiment_path = experiment.path,
+    scenario_name = scenario.name,
+    summarize_columns = c("Population","Infected", "On_ART",
+                          "Died", "Died_from_HIV",
+                          "Newly.Infected","Diagnosed",
+                          "GaveBirth",
+                          "Program_VMMC",
+                          "Initiate_Background_PrEP","Initiate_Intervention_PrEP_TDF","Initiate_Intervention_PrEP_CAB",
+                          "PrEP_Choice_AGYW","PrEP_Choice_FSW"
+                          ),
+    stratify_columns = c("Year", "Gender", "Age", "IsCircumcised", "IP_Key.Risk", "IP_Key.OnPrEP", "OnART1_defaulter_tracer"),
+    min_age_inclusive = 0,
+    max_age_inclusive = 99
+  )
+
+sim.results.pop.scaling <- sim.results %>%
+    filter(Year == MWI_CENSUS_YEAR) %>%
+    group_by(sim.ix, scenario_name) %>%
+    summarize(total.pop = sum(Population), .groups = 'drop_last') %>%
+    mutate(pop_scaling_factor = MWI_CENSUS_POP/total.pop)
+
+sim.results <- sim.results %>%
+  inner_join(
+    sim.results.pop.scaling,
+    by = c("sim.ix", "scenario_name")
+  )
+
+sim.results <- sim.results %>% 
+  mutate(PrEP_initations = Initiate_Intervention_PrEP_TDF + Initiate_Intervention_PrEP_CAB + Initiate_Background_PrEP)
+```
+
+```{r}
+dat.TotalCost_Undiscounted <- sim.results %>%
+  mutate(Year = floor(Year - .5)) %>% 
+  group_by(Year, scenario_name, sim.ix) %>% 
+  summarize(
+    PYOnART = sum(On_ART * pop_scaling_factor/2),
+    Program_VMCC = sum(Program_VMMC  * pop_scaling_factor),
+    Initiate_Intervention_PrEP_TDF = sum(Initiate_Intervention_PrEP_TDF * pop_scaling_factor),
+    Initiate_Intervention_PrEP_CAB = sum(Initiate_Intervention_PrEP_CAB * pop_scaling_factor),
+    OnART1_defaulter_tracer = if ("OnART1_defaulter_tracer" %in% colnames(.)) sum(OnART1_defaulter_tracer, na.rm = TRUE) else 0,
+    .groups = 'drop_last'
+  ) %>% 
+  group_by(Year, scenario_name) %>% 
+  summarize(
+    PYOnART = mean(PYOnART),
+    Program_VMCC = mean(Program_VMCC), 
+    Initiate_Intervention_PrEP_TDF = mean(Initiate_Intervention_PrEP_TDF), 
+    Initiate_Intervention_PrEP_CAB = mean(Initiate_Intervention_PrEP_CAB), 
+    OnART1_defaulter_tracer = mean(OnART1_defaulter_tracer), 
+    .groups = 'drop_last'
+  ) %>% 
+  mutate(
+    ART_cost = PYOnART * art.ppy.cost.mwi,
+    VMMC_cost = Program_VMCC * vmmc.cost.mwi,
+    TDF_cost = Initiate_Intervention_PrEP_TDF * tdf.cost.mwi,
+    CAB_cost = Initiate_Intervention_PrEP_CAB * cab.cost.mwi,
+    Defaulter_cost = OnART1_defaulter_tracer * art.adh.cost.mwi
+  ) %>% 
+  mutate(TotalCost_Undiscounted = ART_cost + VMMC_cost + TDF_cost + CAB_cost + Defaulter_cost)  %>% 
+  select(Year, scenario_name, Program_VMCC, TotalCost_Undiscounted, Initiate_Intervention_PrEP_TDF, Initiate_Intervention_PrEP_CAB, OnART1_defaulter_tracer)
+
+dat.TotalCost_Undiscounted %>% 
+  pivot_longer(cols = c(-Year, -scenario_name), names_to = "metric", values_to = "value") %>% 
+  ggplot() + 
+  geom_point(mapping = aes(x = Year, y = value, color = metric)) + 
+  facet_wrap(facets = vars(metric), scales = "free_y")
+```
+
+```{r}
+sim.results %>%
+  group_by(Year, scenario_name, sim.ix) %>% 
+  summarize(
+    Program_VMCC = sum(Program_VMMC  * pop_scaling_factor),
+    .groups = 'drop'
+  ) %>% 
+  group_by(Year, scenario_name) %>% 
+  summarize(
+    Program_VMCC = mean(Program_VMCC
+                        )
+  )
+```
+
